@@ -97,7 +97,8 @@ HTTP → DBSessionMiddleware → 路由函数 → 依赖注入(get_current_user)
 | POST | `/products` | 登录 | 发布商品，返回 `{result, id}`（201） |
 | GET | `/products` | 登录 | 列表：仅"在售"，支持 `category_id` / `keyword` / 分页 |
 | GET | `/products/mine` | 登录 | 我的发布（含全部状态） |
-| GET | `/products/{id}` | 登录 | 详情，含卖家信息、图片、`category_id/condition_id/place_id` 回填字段；每次浏览 `view_count +1` |
+| GET | `/products/{id}` | 登录 | 详情，含卖家信息、图片、`category_id/condition_id/place_id` 回填字段；**不累加浏览量** |
+| POST | `/products/{id}/view` | 登录 | 浏览量 +1；与详情读取分离，前端仅在用户从列表真正进入详情页时调用 |
 | PUT | `/products/{id}` | 发布者 | 编辑商品（已下架不可编辑） |
 | POST | `/products/{id}/delist` | 发布者或管理员 | 下架（`status=4`） |
 | POST | `/products/{id}/reshelf` | 管理员 | 重新上架（仅 `4 → 1`） |
@@ -137,6 +138,7 @@ HTTP → DBSessionMiddleware → 路由函数 → 依赖注入(get_current_user)
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
+| GET | `/admin/users?keyword=&page=1&page_size=20` | 按学号或昵称模糊搜索用户（返回 `id/student_no/nickname/status/is_admin`），用于定位用户 ID |
 | PATCH | `/admin/users/{user_id}/status` | 封禁(0)/解封(1)用户 |
 | GET | `/admin/logs?page=1&page_size=20` | 操作日志分页查询（按时间倒序） |
 
@@ -168,7 +170,8 @@ HTTP → DBSessionMiddleware → 路由函数 → 依赖注入(get_current_user)
 | 热门商品榜 | `GET /stats/ranking?limit=10` | `product_id` / `title` / `price` / `view_count` / `favorite_count` |
 | 活跃卖家榜 | `GET /stats/sellers?limit=5` | `seller_id` / `nickname` / `on_sale_count` / `total_views` / `finished_orders` |
 | 分类成交分析 | `GET /stats/category-sales` | `category_name` / `deal_count` / `total_amount` / `avg_price` |
-| 管理员后台 | `PATCH /admin/users/{id}/status`、`GET /admin/logs` | 封禁/解封、操作日志分页 |
+| 管理员后台 | `GET /admin/users?keyword=`、`PATCH /admin/users/{id}/status`、`GET /admin/logs` | 按学号/昵称搜索用户、封禁/解封、操作日志分页 |
+| 详情页浏览量 | `POST /products/{id}/view` | 无 body；仅在用户从列表进入详情时调用（详情接口本身不再自增） |
 | 发布/编辑商品传图 | `POST /uploads` | `urls[]`（填入 `images`，形如 `/static/uploads/xxx.png`） |
 
 金额字段为字符串化的 `Decimal`，展示前请用前端 `money()` 格式化。

@@ -71,7 +71,11 @@ async def get_product(
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ):
-    """商品详情：图片、卖家信息、发布时间、浏览量；浏览一次浏览量 +1。"""
+    """商品详情：图片、卖家信息、发布时间、浏览量。
+
+    注意：本接口不再累加浏览量，避免「我的发布」、编辑页等读取详情时误增。
+    浏览量由 POST /products/{id}/view 单独累加，前端仅在用户真正进入详情页时调用。
+    """
     stmt = (select(Product)
             .where(Product.id == product_id)
             .options(
@@ -86,7 +90,6 @@ async def get_product(
         raise HTTPException(404, detail="商品不存在！")
 
     repo = ProductRepository(session=session)
-    await repo.add_view(product)
     return ProductDetail(
         id=product.id,
         title=product.title,
@@ -111,6 +114,21 @@ async def get_product(
         images=[image.url for image in sorted(product.images, key=lambda x: x.sort_order)],
         is_favorite=await repo.is_favorite(user.id, product_id),
     )
+
+
+@router.post('/{product_id}/view', response_model=ResponseOut)
+async def view_product(
+    product_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    """浏览量 +1：与详情读取分离，前端仅在用户从列表真正进入详情页时调用。"""
+    repo = ProductRepository(session=session)
+    product = await repo.get_by_id(product_id)
+    if product is None:
+        raise HTTPException(404, detail="商品不存在！")
+    await repo.add_view(product)
+    return ResponseOut()
 
 
 @router.put('/{product_id}', response_model=ResponseOut)
