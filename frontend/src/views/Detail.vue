@@ -6,7 +6,35 @@ import {api,auth} from '../api'
 import {money,date,productStates,safeImage} from '../domain'
 const route=useRoute(),router=useRouter(),product=ref(null),error=ref(''),busy=ref(false),loading=ref(true),imageIndex=ref(0),failed=ref(false),contact=ref(''),place=ref(''),notice=ref('')
 const own=computed(()=>product.value?.seller.id===auth.user?.id)
-async function load(){loading.value=true;error.value='';try{product.value=await api(`/products/${route.params.id}`);contact.value=auth.user?.contact||''}catch(e){error.value=e.message}finally{loading.value=false}}
+const productId = route.params.id
+const historyState = window.history.state
+let countView = String(historyState?.campusMarketView) === productId
+if (countView) {
+  window.history.replaceState({ ...historyState, campusMarketView: null }, '')
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const path = '/products/' + productId
+    product.value = await api(path)
+    contact.value = auth.user?.contact || ''
+    if (countView && product.value.status === 1) {
+      countView = false
+      try {
+        await api(path + '/view', { method: 'POST' })
+        product.value.view_count += 1
+      } catch {
+        // Counting is best effort. An error here must not hide a loaded product.
+      }
+    }
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
 const pendingAction = ref(null)
 const confirmations = {
   reserve: { title: '确认预订这件商品？', description: '请与卖家沟通面交。', confirmLabel: '确认预订' },

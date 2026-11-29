@@ -6,7 +6,13 @@ import { date } from '../domain'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const router = useRouter()
-const userId = ref('')
+const keyword = ref('')
+const activeKeyword = ref('')
+const users = ref([])
+const userPage = ref(1)
+const userTotal = ref(0)
+const usersLoading = ref(false)
+const userError = ref('')
 const productId = ref(null)
 const pending = ref(null)
 const saving = ref(false)
@@ -36,20 +42,35 @@ async function loadLogs(nextPage) {
   }
 }
 
-function requestChange(status) {
-  if (saving.value) return
+async function loadUsers(nextPage = 1, search = activeKeyword.value) {
+  if (usersLoading.value) return
+  usersLoading.value = true
+  userError.value = ''
+  try {
+    const params = new URLSearchParams({ page: nextPage, page_size: pageSize })
+    if (search) params.set('keyword', search)
+    const result = await api('/admin/users?' + params)
+    users.value = result.items
+    userTotal.value = result.total
+    userPage.value = result.page
+    activeKeyword.value = search
+  } catch (error) {
+    userError.value = error.message
+  } finally {
+    usersLoading.value = false
+  }
+}
+
+function requestChange(user) {
+  if (saving.value || usersLoading.value || user.id === auth.user?.id) return
   notice.value = ''
   statusError.value = ''
-  const id = Number(userId.value)
-  if (!Number.isSafeInteger(id) || id < 1) {
-    statusError.value = '请输入有效的用户 ID'
-    return
+  pending.value = {
+    id: user.id,
+    studentNo: user.student_no,
+    nickname: user.nickname,
+    status: user.status === 0 ? 1 : 0,
   }
-  if (id === auth.user?.id) {
-    statusError.value = '不能修改自己的账号状态'
-    return
-  }
-  pending.value = { id, status }
 }
 
 async function changeStatus() {
@@ -62,7 +83,8 @@ async function changeStatus() {
       method: 'PATCH',
       body: { status: change.status },
     })
-    notice.value = '用户 #' + change.id + (change.status === 0 ? ' 已封禁' : ' 已解封')
+    users.value = users.value.map(user => user.id === change.id ? { ...user, status: change.status } : user)
+    notice.value = change.nickname + (change.status === 0 ? ' 已封禁' : ' 已解封')
     await loadLogs(1)
   } catch (error) {
     statusError.value = error.message
@@ -77,20 +99,51 @@ function openProduct() {
   }
 }
 
-onMounted(() => loadLogs(1))
+onMounted(() => {
+  loadUsers()
+  loadLogs(1)
+})
 </script>
 
 <template>
   <header class="section-heading"><h1>管理中心</h1></header>
-  <section class="panel form-panel">
-    <h2>用户状态</h2>
-    <label for="managed-user-id">用户 ID</label>
-    <input id="managed-user-id" v-model="userId" type="number" min="1" step="1" :disabled="saving">
+  <section class="panel">
+    <h2>用户管理</h2>
+    <form class="user-search" @submit.prevent="loadUsers(1, keyword)">
+      <label for="managed-user-search">学号或昵称</label>
+      <input id="managed-user-search" v-model.trim="keyword" type="search" maxlength="50" :disabled="saving">
+      <button type="submit" class="primary" :disabled="usersLoading || saving">搜索</button>
+      <button type="button" :disabled="usersLoading || saving" @click="keyword = ''; loadUsers(1, '')">显示全部</button>
+    </form>
     <p v-if="statusError" class="error" role="alert">{{ statusError }}</p>
     <p v-if="notice" class="success" role="status">{{ notice }}</p>
-    <div class="actions admin-actions">
-      <button type="button" :disabled="saving || loading" @click="requestChange(0)">封禁</button>
-      <button type="button" class="primary" :disabled="saving || loading" @click="requestChange(1)">解封</button>
+    <p v-if="usersLoading" class="muted" role="status">正在查询用户…</p>
+    <p v-else-if="userError" class="error" role="alert">{{ userError }}</p>
+    <div v-else-if="users.length" class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th scope="col">学号</th><th scope="col">昵称</th><th scope="col">身份</th><th scope="col">状态</th><th scope="col">操作</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="user in users" :key="user.id">
+            <td>{{ user.student_no }}</td><td>{{ user.nickname }}</td>
+            <td>{{ user.is_admin ? '管理员' : '普通用户' }}</td>
+            <td>{{ user.status === 0 ? '已封禁' : '正常' }}</td>
+            <td>
+              <span v-if="user.id === auth.user?.id">当前账号</span>
+              <button v-else type="button" :disabled="saving || loading" @click="requestChange(user)">
+                {{ user.status === 0 ? '解封' : '封禁' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p v-else class="muted">没有找到匹配的用户</p>
+    <div v-if="userTotal > pageSize && !userError" class="pagination">
+      <button type="button" :disabled="userPage <= 1 || usersLoading || saving" @click="loadUsers(userPage - 1)">上一页</button>
+      <span>{{ userPage }} / {{ Math.ceil(userTotal / pageSize) }}</span>
+      <button type="button" :disabled="userPage * pageSize >= userTotal || usersLoading || saving" @click="loadUsers(userPage + 1)">下一页</button>
     </div>
   </section>
 
@@ -131,7 +184,8 @@ onMounted(() => loadLogs(1))
 
   <ConfirmDialog
     v-if="pending"
-    :title="(pending.status === 0 ? '封禁' : '解封') + '用户 #' + pending.id + '？'"
+    :title="(pending.status === 0 ? '封禁' : '解封') + pending.nickname + '？'"
+    :description="'学号 ' + pending.studentNo"
     :confirm-label="pending.status === 0 ? '确认封禁' : '确认解封'"
     @cancel="pending = null"
     @confirm="changeStatus"
@@ -139,7 +193,12 @@ onMounted(() => loadLogs(1))
 </template>
 
 <style scoped>
-.admin-actions { margin-top: 16px; }
+.user-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.user-search label { margin: 0; }
+.user-search input { min-width: 160px; flex: 1; }
+@media (max-width: 600px) {
+  .user-search label { flex-basis: 100%; }
+}
 .admin-logs, .admin-product { margin-top: 20px; }
 .admin-logs header { margin-top: 0; }
 .admin-logs h2 { margin: 0; }
