@@ -27,3 +27,21 @@ class AdminLogListOut(BaseModel):
     page: int
     page_size: int
     items: list[AdminLogItem]
+
+
+class AdminUserItem(BaseModel):
+    """管理员搜索用户的结果项：用于按学号/昵称定位到用户 ID 后再封禁/解封。"""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    student_no: str
+    nickname: str
+    status: int
+    is_admin: bool
+
+
+class AdminUserListOut(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    items: list[AdminUserItem]
