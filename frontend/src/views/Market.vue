@@ -61,7 +61,7 @@ onMounted(() => {
 </label>
 <p v-if="favoriteError" class="error" role="alert">{{ favoriteError }}</p>
 <p v-if="dictionaryError" class="error" role="alert">选项加载失败：{{ dictionaryError }} <button @click="loadDictionary">重试</button></p>
-<div v-if="busy" class="empty" role="status">正在寻找好物…</div><div v-else-if="error" class="empty"><p class="error" role="alert">{{error}}</p><button @click="load()">重新加载</button></div><div v-else-if="!visibleItems.length" class="empty"><span class="empty-icon">◇</span><h3>{{mine?(statusFilter === '' ? '还没有发布商品' : '当前页没有符合该状态的商品'):favorite?'还没有收藏好物':'暂时没有找到商品'}}</h3><p>换个关键词试试，或发布你的第一件闲置。</p><RouterLink to="/publish" class="text-button">去发布 →</RouterLink></div><div v-else class="product-grid"><ProductCard v-for="product in visibleItems" :key="product.id" :product="product">
+<div v-if="busy" class="empty" role="status">正在寻找好物…</div><div v-else-if="error" class="empty"><p class="error" role="alert">{{error}}</p><button @click="load()">重新加载</button></div><div v-else-if="!visibleItems.length" class="empty"><span class="empty-icon">◇</span><h3>{{mine?(statusFilter === '' ? '还没有发布商品' : '当前页没有符合该状态的商品'):favorite?'还没有收藏好物':'暂时没有找到商品'}}</h3><p>换个关键词试试，或发布你的第一件闲置。</p><RouterLink to="/publish" class="text-button">去发布 →</RouterLink></div><div v-else class="product-grid"><ProductCard v-for="product in visibleItems" :key="product.id" :product="product" :count-view="!mine && !favorite">
   <template v-if="favorite" #actions>
     <button type="button" :disabled="removingId !== null" @click="removeFavorite(product.id)">{{ removingId === product.id ? '正在取消…' : '取消收藏' }}</button>
   </template>
