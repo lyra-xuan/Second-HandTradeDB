@@ -33,8 +33,9 @@ env/
 *.sqlite3
 *.sql.bak
 
-# ---- 运行期上传的图片（不提交） ----
-backend/static/uploads/
+# ---- 运行期上传的图片（不提交；仅放行种子数据图 p*.jpg） ----
+backend/static/uploads/*
+!backend/static/uploads/p*.jpg
 
 # ---- IDE / 系统 ----
 .vscode/*
