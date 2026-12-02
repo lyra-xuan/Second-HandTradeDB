@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, auth } from '../api'
-import { date } from '../domain'
+import { date, money } from '../domain'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const router = useRouter()
@@ -14,6 +14,11 @@ const userTotal = ref(0)
 const usersLoading = ref(false)
 const userError = ref('')
 const productId = ref(null)
+const productKeyword = ref('')
+const productResults = ref(null)
+const productLoading = ref(false)
+const productError = ref('')
+const productPageSize = 10
 const pending = ref(null)
 const saving = ref(false)
 const statusError = ref('')
@@ -99,6 +104,21 @@ function openProduct() {
   }
 }
 
+async function searchProducts(search, nextPage = 1) {
+  if (!search || productLoading.value) return
+  productLoading.value = true
+  productError.value = ''
+  try {
+    const params = new URLSearchParams({ keyword: search, page: nextPage, page_size: productPageSize })
+    const result = await api('/products?' + params)
+    productResults.value = { ...result, keyword: search }
+  } catch (error) {
+    productError.value = error.message
+  } finally {
+    productLoading.value = false
+  }
+}
+
 onMounted(() => {
   loadUsers()
   loadLogs(1)
@@ -119,7 +139,7 @@ onMounted(() => {
     <p v-if="notice" class="success" role="status">{{ notice }}</p>
     <p v-if="usersLoading" class="muted" role="status">正在查询用户…</p>
     <p v-else-if="userError" class="error" role="alert">{{ userError }}</p>
-    <div v-else-if="users.length" class="table-scroll">
+    <div v-else-if="users.length" class="table-scroll user-list-scroll" role="region" aria-label="用户列表" tabindex="0">
       <table class="data-table">
         <thead>
           <tr><th scope="col">学号</th><th scope="col">昵称</th><th scope="col">身份</th><th scope="col">状态</th><th scope="col">操作</th></tr>
@@ -147,11 +167,42 @@ onMounted(() => {
     </div>
   </section>
 
-  <form class="panel form-panel admin-product" @submit.prevent="openProduct">
+  <section class="panel admin-product">
     <h2>商品管理</h2>
-    <label>商品 ID<input v-model.number="productId" type="number" min="1" max="9007199254740991" step="1" required></label>
-    <button type="submit">打开商品详情</button>
-  </form>
+    <form class="admin-search" @submit.prevent="searchProducts(productKeyword)">
+      <label for="managed-product-search">商品名称</label>
+      <input id="managed-product-search" v-model.trim="productKeyword" type="search" maxlength="50" placeholder="输入在售商品名称">
+      <button type="submit" class="primary" :disabled="!productKeyword || productLoading">搜索在售商品</button>
+    </form>
+    <p v-if="productLoading" class="muted" role="status">正在搜索商品…</p>
+    <p v-else-if="productError" class="error" role="alert">{{ productError }}</p>
+    <template v-else-if="productResults">
+      <p v-if="!productResults.items.length" class="muted" role="status">没有找到匹配的在售商品</p>
+      <div v-else class="table-scroll">
+        <table class="data-table" aria-label="在售商品搜索结果">
+          <thead><tr><th scope="col">商品 ID</th><th scope="col">商品名称</th><th scope="col">分类</th><th scope="col">价格</th></tr></thead>
+          <tbody>
+            <tr v-for="product in productResults.items" :key="product.id">
+              <td>{{ product.id }}</td>
+              <td><RouterLink :to="'/products/' + product.id">{{ product.title }}</RouterLink></td>
+              <td>{{ product.category_name }}</td>
+              <td>¥ {{ money(product.price) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="productResults.total > productPageSize" class="pagination">
+        <button type="button" :disabled="productResults.page <= 1" @click="searchProducts(productResults.keyword, productResults.page - 1)">上一页</button>
+        <span>{{ productResults.page }} / {{ Math.ceil(productResults.total / productPageSize) }}</span>
+        <button type="button" :disabled="productResults.page * productPageSize >= productResults.total" @click="searchProducts(productResults.keyword, productResults.page + 1)">下一页</button>
+      </div>
+    </template>
+    <form class="admin-search product-id-search" @submit.prevent="openProduct">
+      <label for="managed-product-id">商品 ID</label>
+      <input id="managed-product-id" v-model.number="productId" type="number" min="1" max="9007199254740991" step="1" placeholder="见搜索结果或商品详情" required>
+      <button type="submit">打开商品详情</button>
+    </form>
+  </section>
 
   <section class="panel admin-logs">
     <header class="section-heading">
@@ -193,11 +244,18 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.user-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
-.user-search label { margin: 0; }
-.user-search input { min-width: 160px; flex: 1; }
+.user-search, .admin-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+:is(.user-search, .admin-search) label { margin: 0; }
+:is(.user-search, .admin-search) input { min-width: 160px; flex: 1; }
+.user-list-scroll {
+  max-height: clamp(230px, 42vh, 360px);
+  overflow: auto;
+}
+.user-list-scroll:focus-visible { outline: 2px solid var(--primary); border-radius: 4px; }
+.user-list-scroll thead th { position: sticky; top: 0; z-index: 1; }
+.product-id-search { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) {
-  .user-search label { flex-basis: 100%; }
+  :is(.user-search, .admin-search) label { flex-basis: 100%; }
 }
 .admin-logs, .admin-product { margin-top: 20px; }
 .admin-logs header { margin-top: 0; }
