@@ -20,7 +20,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ------------------------------------------------------------
 INSERT INTO `users`
   (`id`, `student_no`, `email`, `nickname`, `avatar`, `contact`, `is_admin`, `status`, `created_at`, `_password`) VALUES
-(1,  '2024141460245', '2024141460245@stu.edu.cn', '宋组长',  NULL, 'WeChat: sjx_db',     1, 1, DATE_SUB(NOW(), INTERVAL 60 DAY), '$argon2id$v=19$m=65536,t=3,p=4$FOCqISrqgH9XvvkP//tdJQ$VoGSFQo864825sxWqFpFcZq2m5XIEPXGQ+3vnZTUriE'),
+(1,  '2024141460245', '2024141460245@stu.edu.cn', '宋组长',  '/static/avatars/u1.jpg', 'WeChat: sjx_db',     1, 1, DATE_SUB(NOW(), INTERVAL 60 DAY), '$argon2id$v=19$m=65536,t=3,p=4$FOCqISrqgH9XvvkP//tdJQ$VoGSFQo864825sxWqFpFcZq2m5XIEPXGQ+3vnZTUriE'),
 (2,  '2024141460485', '2024141460485@stu.edu.cn', '兵哥',    '/static/avatars/u2.jpg',  'WeChat: mb_front',   0, 1, DATE_SUB(NOW(), INTERVAL 55 DAY), '$argon2id$v=19$m=65536,t=3,p=4$FOCqISrqgH9XvvkP//tdJQ$VoGSFQo864825sxWqFpFcZq2m5XIEPXGQ+3vnZTUriE'),
 (3,  '2024141460218', '2024141460218@stu.edu.cn', '轩仔',    '/static/avatars/u3.jpg',  'WeChat: wjx_back',   0, 1, DATE_SUB(NOW(), INTERVAL 50 DAY), '$argon2id$v=19$m=65536,t=3,p=4$FOCqISrqgH9XvvkP//tdJQ$VoGSFQo864825sxWqFpFcZq2m5XIEPXGQ+3vnZTUriE'),
 (4,  '2024141460301', '2024141460301@stu.edu.cn', '晨曦',    NULL, 'QQ: 3001',           0, 1, DATE_SUB(NOW(), INTERVAL 45 DAY), '$argon2id$v=19$m=65536,t=3,p=4$FOCqISrqgH9XvvkP//tdJQ$VoGSFQo864825sxWqFpFcZq2m5XIEPXGQ+3vnZTUriE'),
@@ -97,33 +97,33 @@ INSERT INTO `products`
 (24, 8,  1, 4, 4, '考研英语一真题 历年全集',          '含答案解析，真题无涂画，模拟卷有笔记',                         28.00, 4, 305, DATE_SUB(NOW(), INTERVAL 21 DAY));
 
 -- ------------------------------------------------------------
--- 6. 商品图片（图片路径为占位地址，前端可自行替换）
+-- 6. 商品图片（每件商品 1 张，对应 backend/static/uploads/p{商品ID}_1.jpg）
 -- ------------------------------------------------------------
 INSERT INTO `product_images` (`product_id`, `url`, `sort_order`) VALUES
-(1,  '/static/uploads/p1_1.jpg', 0), (1,  '/static/uploads/p1_2.jpg', 1),
-(2,  '/static/uploads/p2_1.jpg', 0), (2,  '/static/uploads/p2_2.jpg', 1),
-(3,  '/static/uploads/p3_1.jpg', 0), (3,  '/static/uploads/p3_2.jpg', 1),
-(4,  '/static/uploads/p4_1.jpg', 0), (4,  '/static/uploads/p4_2.jpg', 1), (4, '/static/uploads/p4_3.jpg', 2),
-(5,  '/static/uploads/p5_1.jpg', 0), (5,  '/static/uploads/p5_2.jpg', 1),
-(6,  '/static/uploads/p6_1.jpg', 0), (6,  '/static/uploads/p6_2.jpg', 1),
-(7,  '/static/uploads/p7_1.jpg', 0), (7,  '/static/uploads/p7_2.jpg', 1),
-(8,  '/static/uploads/p8_1.jpg', 0),
-(9,  '/static/uploads/p9_1.jpg', 0), (9,  '/static/uploads/p9_2.jpg', 1),
+(1,  '/static/uploads/p1_1.jpg',  0),
+(2,  '/static/uploads/p2_1.jpg',  0),
+(3,  '/static/uploads/p3_1.jpg',  0),
+(4,  '/static/uploads/p4_1.jpg',  0),
+(5,  '/static/uploads/p5_1.jpg',  0),
+(6,  '/static/uploads/p6_1.jpg',  0),
+(7,  '/static/uploads/p7_1.jpg',  0),
+(8,  '/static/uploads/p8_1.jpg',  0),
+(9,  '/static/uploads/p9_1.jpg',  0),
 (10, '/static/uploads/p10_1.jpg', 0),
-(11, '/static/uploads/p11_1.jpg', 0), (11, '/static/uploads/p11_2.jpg', 1),
-(12, '/static/uploads/p12_1.jpg', 0), (12, '/static/uploads/p12_2.jpg', 1), (12, '/static/uploads/p12_3.jpg', 2),
-(13, '/static/uploads/p13_1.jpg', 0), (13, '/static/uploads/p13_2.jpg', 1),
+(11, '/static/uploads/p11_1.jpg', 0),
+(12, '/static/uploads/p12_1.jpg', 0),
+(13, '/static/uploads/p13_1.jpg', 0),
 (14, '/static/uploads/p14_1.jpg', 0),
-(15, '/static/uploads/p15_1.jpg', 0), (15, '/static/uploads/p15_2.jpg', 1),
-(16, '/static/uploads/p16_1.jpg', 0), (16, '/static/uploads/p16_2.jpg', 1),
-(17, '/static/uploads/p17_1.jpg', 0), (17, '/static/uploads/p17_2.jpg', 1), (17, '/static/uploads/p17_3.jpg', 2),
+(15, '/static/uploads/p15_1.jpg', 0),
+(16, '/static/uploads/p16_1.jpg', 0),
+(17, '/static/uploads/p17_1.jpg', 0),
 (18, '/static/uploads/p18_1.jpg', 0),
 (19, '/static/uploads/p19_1.jpg', 0),
-(20, '/static/uploads/p20_1.jpg', 0), (20, '/static/uploads/p20_2.jpg', 1),
-(21, '/static/uploads/p21_1.jpg', 0), (21, '/static/uploads/p21_2.jpg', 1),
+(20, '/static/uploads/p20_1.jpg', 0),
+(21, '/static/uploads/p21_1.jpg', 0),
 (22, '/static/uploads/p22_1.jpg', 0),
-(23, '/static/uploads/p23_1.jpg', 0), (23, '/static/uploads/p23_2.jpg', 1),
-(24, '/static/uploads/p24_1.jpg', 0), (24, '/static/uploads/p24_2.jpg', 1);
+(23, '/static/uploads/p23_1.jpg', 0),
+(24, '/static/uploads/p24_1.jpg', 0);
 
 -- ------------------------------------------------------------
 -- 7. 收藏（32 条，(user_id, product_id) 唯一）
