@@ -16,6 +16,7 @@ from routers.order_router import router as order_router
 from routers.favorite_router import router as favorite_router
 from routers.stats_router import router as stats_router
 from routers.admin_router import router as admin_router
+from routers.report_router import router as report_router
 from routers.upload_router import router as upload_router
 
 class DBSessionMiddleware(BaseHTTPMiddleware):
@@ -82,6 +83,7 @@ app.include_router(order_router, prefix=API_PREFIX)
 app.include_router(favorite_router, prefix=API_PREFIX)
 app.include_router(stats_router, prefix=API_PREFIX)
 app.include_router(admin_router, prefix=API_PREFIX)
+app.include_router(report_router, prefix=API_PREFIX)
 app.include_router(upload_router, prefix=API_PREFIX)
 
 # 图片等静态资源：与前端开发代理 /static 对齐，上传接口返回的 URL 即可直接访问

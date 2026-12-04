@@ -3,13 +3,13 @@
 --  适用版本：MySQL 8.0+（utf8mb4_0900_ai_ci）
 --  执行顺序：schema.sql  →  triggers.sql  →  seed_data.sql
 --
---  表清单（共 9 张，满足"8 张表以上"要求）：
+--  表清单（共 10 张，满足"8 张表以上"要求）：
 --    基础实体表：users（用户）、products（商品）
 --    字典表    ：categories（商品分类）、condition_levels（成色）、
 --                trade_places（交易地点）
 --    联系表    ：product_images（商品图片）、favorites（收藏）、
 --                orders（订单）
---    辅助表    ：admin_logs（管理员操作日志）
+--    辅助表    ：admin_logs（管理员操作日志）、reports（举报）
 --
 --  说明：
 --    1. users 表与后端 SQLAlchemy 模型（models/user.py）保持一致，勿改列名
@@ -221,3 +221,33 @@ CREATE TABLE IF NOT EXISTS `admin_logs` (
   KEY `idx_logs_target` (`target_type`, `target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='管理员操作日志表';
+
+-- ------------------------------------------------------------
+-- 10. 举报表 reports（辅助表）
+--     target_type：product 举报商品 / user 举报用户，target_id 指向被举报对象 id
+--     被举报对象是多态的（商品或用户），故 target_id 不设外键，与 admin_logs 一致
+--     status：0 待处理 / 1 已处理 / 2 已驳回；由管理员在管理端处理
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `reports` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `reporter_id` INT NOT NULL COMMENT '举报人 id',
+  `target_type` VARCHAR(10) NOT NULL COMMENT '被举报对象类型：product 商品 / user 用户',
+  `target_id` INT NOT NULL COMMENT '被举报对象 id（商品 id 或用户 id）',
+  `reason` VARCHAR(50) NOT NULL COMMENT '举报理由',
+  `detail` VARCHAR(255) DEFAULT NULL COMMENT '补充说明',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '0 待处理 / 1 已处理 / 2 已驳回',
+  `handled_by` INT DEFAULT NULL COMMENT '处理该举报的管理员 id',
+  `handled_at` DATETIME DEFAULT NULL COMMENT '处理时间',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '举报时间',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_reports_reporter`
+    FOREIGN KEY (`reporter_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `fk_reports_handler`
+    FOREIGN KEY (`handled_by`) REFERENCES `users` (`id`),
+  CONSTRAINT `chk_reports_target_type` CHECK (`target_type` IN ('product', 'user')),
+  CONSTRAINT `chk_reports_status` CHECK (`status` IN (0, 1, 2)),
+  KEY `idx_reports_status` (`status`, `created_at`),
+  KEY `idx_reports_reporter` (`reporter_id`),
+  KEY `idx_reports_target` (`target_type`, `target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='举报表';
