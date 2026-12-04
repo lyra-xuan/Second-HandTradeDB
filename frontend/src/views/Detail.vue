@@ -1,11 +1,28 @@
 <script setup>
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import ReportDialog from '../components/ReportDialog.vue'
 import {ref,onMounted,computed,watch} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {api,auth} from '../api'
 import {money,date,productStates,safeImage} from '../domain'
 const route=useRoute(),router=useRouter(),product=ref(null),error=ref(''),busy=ref(false),loading=ref(true),imageIndex=ref(0),failed=ref(false),contact=ref(''),place=ref(''),notice=ref('')
 const own=computed(()=>product.value?.seller.id===auth.user?.id)
+const reportTarget = ref(null)
+const reportNotice = ref('')
+
+function openReport(type) {
+  const item = product.value
+  if (!item || !auth.user || own.value) return
+  reportNotice.value = ''
+  reportTarget.value = type === 'product'
+    ? { type, id: item.id, name: item.title }
+    : { type, id: item.seller.id, name: item.seller.nickname }
+}
+
+function reportSubmitted() {
+  reportTarget.value = null
+  reportNotice.value = '举报已提交，等待管理员处理'
+}
 const productId = route.params.id
 const historyState = window.history.state
 let countView = String(historyState?.campusMarketView) === productId
@@ -74,7 +91,19 @@ watch(canReserve, available => {
 })
 onMounted(load)
 </script>
-<template><RouterLink to="/" class="back-link">← 返回好物集市</RouterLink><div v-if="loading" class="empty">正在加载商品…</div><p v-if="error" class="error" role="alert">{{error}} <button v-if="!product" @click="load">重试</button></p><p v-if="notice" class="success">{{notice}}</p><section v-if="product" class="detail-grid"><div class="panel"><div class="detail-image"><img v-if="safeImage(product.images[imageIndex])&&!failed" :src="safeImage(product.images[imageIndex])" :alt="product.title" @error="failed=true"><div v-else class="cover-placeholder"><span>{{product.category_name}}</span><small>暂无可用图片</small></div></div><div class="thumbs"><button v-for="(_,i) in product.images" :key="i" :class="{selected:imageIndex===i}" @click="imageIndex=i;failed=false">图片 {{i+1}}</button></div></div><div class="panel detail-copy"><p class="eyebrow">{{product.category_name}} / {{product.condition_name}}</p><span class="pill">{{productStates[product.status]}}</span><h1>{{product.title}}</h1><p class="detail-price">¥ {{money(product.price)}}</p><p class="description">{{product.description||'卖家暂未填写描述。'}}</p><dl><dt>商品 ID</dt><dd>{{product.id}}</dd><dt>发布者</dt><dd>{{product.seller.nickname}}</dd><dt>交易地点</dt><dd>{{product.place_name||'双方商议'}}</dd><dt>卖家联系方式</dt><dd>{{product.seller.contact||'暂未填写'}}</dd><dt>发布时间</dt><dd>{{date(product.created_at)}}</dd><dt>浏览次数</dt><dd>{{product.view_count}}</dd></dl><div v-if="canReserve"><label>面交地点<select v-model="place" :disabled="dictionaryLoading || !!dictionaryError"><option value="">与卖家商议</option><option v-for="item in places" :key="item.id" :value="item.id">{{item.name}}</option></select></label><p v-if="dictionaryError" class="error" role="alert">选项加载失败：{{ dictionaryError }} <button @click="loadDictionary">重试</button></p><label>你的联系方式<input v-model.trim="contact" maxlength="100" placeholder="便于卖家与你联系"></label></div><div class="actions"><button v-if="canReserve" class="primary" :disabled="busy||!auth.user" @click="pendingAction = 'reserve'">预订这件好物</button><button v-if="product.status !== 4" :disabled="busy" @click="action('favorite')">{{product.is_favorite?'♥ 已收藏 · 取消':'♡ 收藏商品'}}</button><RouterLink v-if="own&&product.status!==4" :to="`/products/${product.id}/edit`" class="button">编辑商品</RouterLink><button v-if="(own||auth.user?.is_admin)&&product.status!==4" :disabled="busy" @click="pendingAction = 'delist'">下架</button><button v-if="auth.user?.is_admin&&product.status===4" :disabled="busy" @click="pendingAction = 'reshelf'">重新上架</button></div></div></section>
+<template><RouterLink to="/" class="back-link">← 返回好物集市</RouterLink><div v-if="loading" class="empty">正在加载商品…</div><p v-if="error" class="error" role="alert">{{error}} <button v-if="!product" @click="load">重试</button></p><p v-if="notice" class="success">{{notice}}</p><section v-if="product" class="detail-grid"><div class="panel"><div class="detail-image"><img v-if="safeImage(product.images[imageIndex])&&!failed" :src="safeImage(product.images[imageIndex])" :alt="product.title" @error="failed=true"><div v-else class="cover-placeholder"><span>{{product.category_name}}</span><small>暂无可用图片</small></div></div><div class="thumbs"><button v-for="(_,i) in product.images" :key="i" :class="{selected:imageIndex===i}" @click="imageIndex=i;failed=false">图片 {{i+1}}</button></div></div><div class="panel detail-copy"><p class="eyebrow">{{product.category_name}} / {{product.condition_name}}</p><span class="pill">{{productStates[product.status]}}</span><h1>{{product.title}}</h1><p class="detail-price">¥ {{money(product.price)}}</p><p class="description">{{product.description||'卖家暂未填写描述。'}}</p><dl><dt>商品 ID</dt><dd>{{product.id}}</dd><dt>发布者</dt><dd>{{product.seller.nickname}}</dd><dt>交易地点</dt><dd>{{product.place_name||'双方商议'}}</dd><dt>卖家联系方式</dt><dd>{{product.seller.contact||'暂未填写'}}</dd><dt>发布时间</dt><dd>{{date(product.created_at)}}</dd><dt>浏览次数</dt><dd>{{product.view_count}}</dd></dl><div v-if="canReserve"><label>面交地点<select v-model="place" :disabled="dictionaryLoading || !!dictionaryError"><option value="">与卖家商议</option><option v-for="item in places" :key="item.id" :value="item.id">{{item.name}}</option></select></label><p v-if="dictionaryError" class="error" role="alert">选项加载失败：{{ dictionaryError }} <button @click="loadDictionary">重试</button></p><label>你的联系方式<input v-model.trim="contact" maxlength="100" placeholder="便于卖家与你联系"></label></div><div class="actions"><button v-if="canReserve" class="primary" :disabled="busy||!auth.user" @click="pendingAction = 'reserve'">预订这件好物</button><button v-if="product.status !== 4" :disabled="busy" @click="action('favorite')">{{product.is_favorite?'♥ 已收藏 · 取消':'♡ 收藏商品'}}</button><RouterLink v-if="own&&product.status!==4" :to="`/products/${product.id}/edit`" class="button">编辑商品</RouterLink><button v-if="(own||auth.user?.is_admin)&&product.status!==4" :disabled="busy" @click="pendingAction = 'delist'">下架</button><button v-if="auth.user?.is_admin&&product.status===4" :disabled="busy" @click="pendingAction = 'reshelf'">重新上架</button></div>
+    <div v-if="auth.user && !own" class="actions report-links">
+      <button type="button" @click="openReport('product')">举报商品</button>
+      <button type="button" @click="openReport('user')">举报卖家</button>
+    </div>
+    <p v-if="reportNotice" class="success" role="status">{{ reportNotice }}</p>
+  </div></section>
+  <ReportDialog
+    v-if="reportTarget"
+    :target="reportTarget"
+    @cancel="reportTarget = null"
+    @submitted="reportSubmitted"
+  />
   <ConfirmDialog
     v-if="pendingAction"
     v-bind="confirmations[pendingAction]"
@@ -82,3 +111,9 @@ onMounted(load)
     @confirm="confirmAction"
   />
 </template>
+
+<style scoped>
+.report-links { gap: 12px; margin-top: 14px; }
+.report-links button { padding: 4px 0; border-color: transparent; background: transparent; color: var(--muted); }
+.report-links button:hover { text-decoration: underline; }
+</style>

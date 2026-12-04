@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { api, auth } from '../api'
 import { date, money } from '../domain'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import AdminReports from '../components/AdminReports.vue'
 
 const router = useRouter()
 const keyword = ref('')
@@ -203,6 +204,8 @@ onMounted(() => {
       <button type="submit">打开商品详情</button>
     </form>
   </section>
+
+  <AdminReports />
 
   <section class="panel admin-logs">
     <header class="section-heading">
