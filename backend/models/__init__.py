@@ -58,3 +58,4 @@ from . import product_image
 from . import favorite
 from . import order
 from . import admin_log
+from . import report
