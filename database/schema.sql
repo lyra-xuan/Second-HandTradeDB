@@ -170,6 +170,8 @@ CREATE TABLE IF NOT EXISTS `favorites` (
 --      a. 买家与卖家不能为同一人（CHECK）
 --      b. 商品必须"在售"才能下单（triggers.sql 中 trg_orders_bi 校验）
 --      c. 订单状态由应用层更新，商品状态由触发器联动
+--      d. 订单结束（2→3 已完成）需买卖双方各自确认：buyer_finished
+--         与 seller_finished 均为 1 时，应用层才把 status 置为 3
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `orders` (
   `id` INT NOT NULL AUTO_INCREMENT,
@@ -179,9 +181,12 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `place_id` INT DEFAULT NULL COMMENT '约定交易地点 id（下单时选择）',
   `contact` VARCHAR(100) DEFAULT NULL COMMENT '买家联系方式（下单时快照）',
   `status` TINYINT NOT NULL DEFAULT 1 COMMENT '1待确认 2已确认 3已完成 4已取消',
+  `buyer_finished` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '买家已确认完成 1/0',
+  `seller_finished` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '卖家已确认完成 1/0',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '下单时间',
   `finished_at` DATETIME DEFAULT NULL COMMENT '完成/取消时间',
   PRIMARY KEY (`id`),
+  CONSTRAINT `chk_orders_finished` CHECK (`buyer_finished` IN (0, 1) AND `seller_finished` IN (0, 1)),
   CONSTRAINT `fk_orders_product`
     FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
   CONSTRAINT `fk_orders_buyer`

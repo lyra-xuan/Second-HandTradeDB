@@ -172,26 +172,35 @@ INSERT INTO `orders`
   (`id`, `product_id`, `buyer_id`, `seller_id`, `place_id`, `contact`, `status`, `created_at`) VALUES
 (11, 13, 9, 6, 5, 'WeChat: xr912', 1, DATE_SUB(NOW(), INTERVAL 24 DAY));
 
--- 8.4 完成确认：o2/o3/o4/o9/o11 置"已完成"，触发器自动把对应商品置"已售出"
+-- 8.4 完成确认：o2/o3/o4/o9/o11 买卖双方均确认完成，置"已完成"，
+--     触发器自动把对应商品置"已售出"
 UPDATE `orders`
-SET `status` = 3, `finished_at` = DATE_SUB(NOW(), INTERVAL 35 DAY)
+SET `status` = 3, `buyer_finished` = 1, `seller_finished` = 1,
+    `finished_at` = DATE_SUB(NOW(), INTERVAL 35 DAY)
 WHERE `id` = 2;
 UPDATE `orders`
-SET `status` = 3, `finished_at` = DATE_SUB(NOW(), INTERVAL 9 DAY)
+SET `status` = 3, `buyer_finished` = 1, `seller_finished` = 1,
+    `finished_at` = DATE_SUB(NOW(), INTERVAL 9 DAY)
 WHERE `id` = 3;
 UPDATE `orders`
-SET `status` = 3, `finished_at` = DATE_SUB(NOW(), INTERVAL 14 DAY)
+SET `status` = 3, `buyer_finished` = 1, `seller_finished` = 1,
+    `finished_at` = DATE_SUB(NOW(), INTERVAL 14 DAY)
 WHERE `id` = 4;
 UPDATE `orders`
-SET `status` = 3, `finished_at` = DATE_SUB(NOW(), INTERVAL 18 DAY)
+SET `status` = 3, `buyer_finished` = 1, `seller_finished` = 1,
+    `finished_at` = DATE_SUB(NOW(), INTERVAL 18 DAY)
 WHERE `id` = 9;
 UPDATE `orders`
-SET `status` = 3, `finished_at` = DATE_SUB(NOW(), INTERVAL 23 DAY)
+SET `status` = 3, `buyer_finished` = 1, `seller_finished` = 1,
+    `finished_at` = DATE_SUB(NOW(), INTERVAL 23 DAY)
 WHERE `id` = 11;
 
 -- 8.5 卖家确认 o5/o6：置"已确认"（商品保持"已预订"）
 UPDATE `orders` SET `status` = 2 WHERE `id` = 5;
 UPDATE `orders` SET `status` = 2 WHERE `id` = 6;
+
+-- 8.5.1 双方确认完成示例：o6 买家已确认完成、等待卖家确认（status 仍为 2 已确认）
+UPDATE `orders` SET `buyer_finished` = 1 WHERE `id` = 6;
 
 -- 8.6 一笔刚下的订单（今天，6小时前）
 INSERT INTO `orders`

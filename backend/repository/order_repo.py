@@ -23,7 +23,9 @@ class OrderRepository:
             Product.title.label('product_title'), Product.price.label('product_price'),
             Order.buyer_id, Order.seller_id,
             buyer.nickname.label('buyer_nickname'), seller.nickname.label('seller_nickname'),
-            Order.place_id, Order.contact, Order.status, Order.created_at, Order.finished_at,
+            Order.place_id, Order.contact, Order.status,
+            Order.buyer_finished, Order.seller_finished,
+            Order.created_at, Order.finished_at,
         ).join(Product, Order.product_id == Product.id) \
          .join(buyer, Order.buyer_id == buyer.id) \
          .join(seller, Order.seller_id == seller.id)
@@ -72,7 +74,12 @@ class OrderRepository:
         return order
 
     async def update_status(self, order: Order, new_status: int, actor_id: int) -> None:
-        """只改订单状态；商品 1/2/3 由 trg_orders_au_sync 联动，绝不手动改。"""
+        """只改订单状态；商品 1/2/3 由 trg_orders_au_sync 联动，绝不手动改。
+
+        完成订单（2 → 3）采用"双方确认"：买卖任一方调用本方法只登记自己
+        的确认标记（buyer_finished / seller_finished），当两端都为 1 时，
+        才真正把 status 置为 3，并由触发器把商品置"已售出"。
+        """
         old_status = order.status
         if new_status not in (2, 3, 4):
             raise ValueError('不支持的订单状态！')
@@ -81,18 +88,27 @@ class OrderRepository:
                 raise ValueError('只有待确认订单可以确认！')
             if actor_id != order.seller_id:
                 raise ValueError('只有卖家可以确认订单！')
+            order.status = 2
         elif new_status == 3:
             if old_status != 2:
                 raise ValueError('只有已确认订单可以完成！')
             if actor_id not in (order.buyer_id, order.seller_id):
                 raise ValueError('无权操作该订单！')
+            # 登记当前操作方的完成确认
+            if actor_id == order.buyer_id:
+                order.buyer_finished = 1
+            else:
+                order.seller_finished = 1
+            # 双方都确认后才结束订单
+            if order.buyer_finished and order.seller_finished:
+                order.status = 3
+                order.finished_at = datetime.now()
         else:  # new_status == 4
             if old_status not in (1, 2):
                 raise ValueError('该订单已结束，无法取消！')
             if actor_id not in (order.buyer_id, order.seller_id):
                 raise ValueError('无权操作该订单！')
-
-        order.status = new_status
-        if new_status in (3, 4):
+            order.status = 4
             order.finished_at = datetime.now()
+
         await self.session.flush()
