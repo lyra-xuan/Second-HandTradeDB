@@ -81,7 +81,11 @@ async def complete_order(
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ):
-    """完成交易：2 已确认 → 3 已完成，触发器自动把商品置"已售出"。"""
+    """确认完成交易：2 已确认 →（双方均确认后）3 已完成。
+
+    买卖任一方调用只登记自己的确认标记；只有买家与卖家都确认完成，
+    订单才真正置为"已完成"，此时触发器自动把商品置"已售出"。
+    """
     return await _change_status(order_id, user, session, target=3)
 
 
