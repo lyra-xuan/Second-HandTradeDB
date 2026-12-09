@@ -9,7 +9,13 @@ export function errorText(data) {
 }
 export function orderActions(order, userId) {
   if (![order.buyer_id, order.seller_id].includes(userId)) return []
-  return [...(order.status===1 && order.seller_id===userId ? ['confirm'] : []), ...(order.status===2 ? ['complete'] : []), ...([1,2].includes(order.status) ? ['cancel'] : [])]
+  const isSeller = order.seller_id === userId
+  const alreadyFinished = isSeller ? order.seller_finished : order.buyer_finished
+  return [
+    ...(order.status === 1 && isSeller ? ['confirm'] : []),
+    ...(order.status === 2 && !alreadyFinished ? ['complete'] : []),
+    ...([1, 2].includes(order.status) ? ['cancel'] : []),
+  ]
 }
 
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
